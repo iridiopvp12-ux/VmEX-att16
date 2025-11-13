@@ -47,7 +47,7 @@ class MultilineHandler(logging.Handler):
             if self.multiline and self.multiline.Widget:
                 self.multiline.update(f'{msg}\n', append=True, text_color_for_value='white')
         except Exception as e:
-            print(f"Error updating GUI log: {e}")
+            logging.error(f"Error updating GUI log: {e}")
             pass
 
 def setup_logging(base_path: Path, multiline_element: Optional[sg.Multiline] = None, username: Optional[str] = None) -> Optional[Path]:

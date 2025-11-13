@@ -21,31 +21,28 @@ except ImportError as e:
     logging.error(f"FALHA CRÍTICA: app_controller não pôde importar 'setup_logging' do logging_config. {e}")
     # Cria uma função dummy para não quebrar
     def setup_logging(*args, **kwargs):
-        print(f"ERRO: Função setup_logging não importada. {e}")
+        logging.error(f"Função setup_logging não importada: {e}")
 
 
 # --- Importações da Estrutura da Aplicação (usando 'app.') ---
 try:
+    from app.constants import TOOL_ANALYZER, TOOL_SPED_FILTER, TOOL_ADMIN_MENU, TOOL_ADMIN_EMPRESAS
     from app.config import ConfigLoader
     from app.auth import AuthManager
     from app.ui.login_window import LoginWindow
     from app.ui.menu_window import MenuWindow
     from app.ui.analyzer_window import AnalyzerWindow
-    # --- MODIFICAÇÃO: Importação do AnalyzerIndustriasWindow comentada ---
-    # from app.ui import analyzer_industrias_window
     from app.ui.admin_window import AdminWindow
-    # --- MODIFICAÇÃO: Importação do AutomacaoWindow comentada ---
-    # from app.ui import automacao_window
     from app.ui.admin_menu_window import AdminMenuWindow
     from app.ui import sped_filter_window
+    from app.ui.utils import show_popup
 
 except ImportError as e:
-    sg.popup_error(f"Erro crítico de importação no Controlador:\n{e}\n\n"
+    show_popup("Erro de Importação", f"Erro crítico de importação no Controlador:\n{e}\n\n"
                    f"Verifique as dependências e a estrutura de pastas.\n"
-                   f"Python Path atual: {sys.path}",
-                   title="Erro de Importação")
-    print(f"Erro de importação no app_controller: {e}")
-    traceback.print_exc()
+                   f"Python Path atual: {sys.path}", popup_type='error')
+    logging.critical(f"Erro de importação no app_controller: {e}")
+    logging.critical(traceback.format_exc(), exc_info=True)
     sys.exit(1)
 
 
@@ -64,8 +61,8 @@ class AppController:
                 self.config.admin_user
             )
         except Exception as e:
-            sg.popup_error(f"Erro ao inicializar o AuthManager:\n{e}", title="Erro de Autenticação")
-            traceback.print_exc()
+            show_popup("Erro de Autenticação", f"Erro ao inicializar o AuthManager:\n{e}", popup_type='error')
+            logging.critical(traceback.format_exc(), exc_info=True)
             sys.exit(1)
 
 
@@ -73,7 +70,7 @@ class AppController:
         """Inicia o loop principal da aplicação (Login -> Menu)."""
         if not self.config or not self.authenticator:
             logging.error("Falha na inicialização do controller (config ou auth). Encerrando.")
-            sg.popup_error("Falha na inicialização do controller (config ou auth). Encerrando.")
+            show_popup("Erro de Inicialização", "Falha na inicialização do controller (config ou auth). Encerrando.", popup_type='error')
             return
         try:
             while True:
@@ -107,13 +104,12 @@ class AppController:
                     break # Usuário fechou o menu principal
             
             logging.info("Aplicação encerrada.") # Log de encerramento
-            print("Aplicação encerrada.")
             
         except Exception as e:
             logging.critical(f"Erro inesperado no loop principal do AppController:\n{traceback.format_exc()}", exc_info=True)
-            print(f"Erro inesperado no loop principal do AppController:")
-            traceback.print_exc()
-            sg.popup_error(f"Erro inesperado na aplicação:\n{e}", title="Erro Fatal")
+            logging.critical(f"Erro inesperado no loop principal do AppController:")
+            logging.critical(traceback.format_exc(), exc_info=True)
+            show_popup("Erro Fatal", f"Erro inesperado na aplicação:\n{e}", popup_type='error')
 
     def _launch_tool(self, tool_key: str) -> None:
         """
@@ -130,7 +126,7 @@ class AppController:
         logging.debug(f"[DEBUG] Tentando iniciar ferramenta: {tool_key} com permissões: {self.user_permissions}")
 
         try:
-            if tool_key == '-ANALISADOR-':
+            if tool_key == TOOL_ANALYZER:
                 if 'run_analysis' in self.user_permissions:
                     logging.info("[INFO] Abrindo AnalyzerWindow...")
                     analyzer = AnalyzerWindow(self.config, self.logged_in_user, self.user_permissions)
@@ -140,31 +136,9 @@ class AppController:
                     logging.warning(f"Usuário '{self.logged_in_user}' sem permissão 'run_analysis'.")
                     sg.popup_notify("Você não tem permissão para acessar esta ferramenta.", title="Acesso Negado")
 
-            # --- MODIFICAÇÃO: Bloco do Analisador Indústrias comentado ---
-            # elif tool_key == '-ANALISADOR_INDUSTRIAS-':
-            #     if 'run_analysis_industrias' in self.user_permissions:
-            #         logging.info("[INFO] Abrindo AnalyzerIndustriasWindow...")
-            #         analyzer_ind = analyzer_industrias_window.AnalyzerIndustriasWindow(
-            #             self.config, self.logged_in_user, self.user_permissions
-            #         )
-            #         analyzer_ind.run()
-            #         logging.info("[INFO] AnalyzerIndustriasWindow fechada.")
-            #     else:
-            #         logging.warning(f"Usuário '{self.logged_in_user}' sem permissão 'run_analysis_industrias'.")
-            #         sg.popup_notify("Você não tem permissão para acessar esta ferramenta.", title="Acesso Negado")
 
-            # --- MODIFICAÇÃO: Bloco da Automação Linhares comentado ---
-            # elif tool_key == '-AUTOMA_LHS-':
-            #     if 'run_automation_lhs' in self.user_permissions:
-            #         logging.info("[INFO] Abrindo AutomacaoWindow...")
-            #         automacao = automacao_window.AutomacaoWindow(self.config, self.logged_in_user)
-            #         automacao.run()
-            #         logging.info("[INFO] AutomacaoWindow fechada.")
-            #     else:
-            #         logging.warning(f"Usuário '{self.logged_in_user}' sem permissão 'run_automation_lhs'.")
-            #         sg.popup_notify("Você não tem permissão para acessar esta ferramenta.", title="Acesso Negado")
 
-            elif tool_key == '-FILTRO_SPED-':
+            elif tool_key == TOOL_SPED_FILTER:
                 if 'run_filtro_sped' in self.user_permissions:
                     logging.info("[INFO] Abrindo SpedFilterWindow...")
                     sped_filter = sped_filter_window.SpedFilterWindow(
@@ -176,7 +150,7 @@ class AppController:
                     logging.warning(f"Usuário '{self.logged_in_user}' sem permissão 'run_filtro_sped'.")
                     sg.popup_notify("Você não tem permissão para acessar esta ferramenta.", title="Acesso Negado")
 
-            elif tool_key == '-ADMIN_MENU-':
+            elif tool_key == TOOL_ADMIN_MENU:
                 if 'manage_users' in self.user_permissions or 'view_logs' in self.user_permissions:
                     logging.info("[INFO] Abrindo AdminMenuWindow...")
                     admin_menu = AdminMenuWindow(self.config, self.logged_in_user)
@@ -187,13 +161,13 @@ class AppController:
                     sg.popup_notify("Você não tem permissão para acessar o painel admin.", title="Acesso Negado")
 
             else:
-                if tool_key != '-ADMIN_EMPRESAS-': # -ADMIN_EMPRESAS- é tratado no menu_window
+                if tool_key != TOOL_ADMIN_EMPRESAS: # -ADMIN_EMPRESAS- é tratado no menu_window
                     logging.warning(f"Ferramenta '{tool_key}' não reconhecida pelo AppController.")
                     sg.popup_no_wait(f"Ferramenta '{tool_key}' não reconhecida ou em desenvolvimento.",
                                      title="Aviso", background_color=sg.theme_background_color(), text_color=sg.theme_text_color())
 
         except Exception as e:
             logging.critical(f"Erro CRÍTICO ao iniciar ou rodar a ferramenta {tool_key}:\n{traceback.format_exc()}", exc_info=True)
-            print(f"Erro CRÍTICO ao iniciar ou rodar a ferramenta {tool_key}:")
-            traceback.print_exc()
+            logging.critical(f"Erro CRÍTICO ao iniciar ou rodar a ferramenta {tool_key}:")
+            logging.critical(traceback.format_exc(), exc_info=True)
             sg.popup_error(f"Ocorreu um erro CRÍTICO ao tentar abrir ou rodar a ferramenta '{tool_key}':\n\n{e}\n\nConsulte o terminal para mais detalhes.", title="Erro da Ferramenta")

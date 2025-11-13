@@ -151,7 +151,7 @@ if __name__ == "__main__":
             sg.theme_add_new(config.theme_name, theme_def)
             sg.theme(config.theme_name)
         else:
-            print(f"Aviso: Definição do tema '{config.theme_name}' inválida ou ausente no config.json. Usando tema padrão.")
+            logging.warning(f"Definição do tema '{config.theme_name}' inválida ou ausente no config.json. Usando tema padrão.")
         
         # Instancia e roda o controlador principal
         controller = AppController(config)
@@ -162,18 +162,18 @@ if __name__ == "__main__":
         sg.popup_error(f"Erro fatal: Arquivo de recurso não encontrado:\n{e}\n"
                        f"Verifique se o arquivo foi incluído no PyInstaller.\n"
                        f"O aplicativo será encerrado.", title="Erro de Recurso")
-        print(traceback.format_exc())
+        logging.critical(traceback.format_exc(), exc_info=True)
         sys.exit(1)
     except json.JSONDecodeError as e:
         config_path_str = str(config_path) if config_path else "config.json"
         logging.critical(f"Erro fatal ao ler o arquivo JSON: {config_path_str}\nDetalhe: {e}", exc_info=True)
         sg.popup_error(f"Erro fatal ao ler o arquivo JSON:\n{config_path_str}\n\n"
                        f"Verifique se o JSON está formatado corretamente.\nDetalhe: {e}", title="Erro de Configuração")
-        print(traceback.format_exc())
+        logging.critical(traceback.format_exc(), exc_info=True)
         sys.exit(1)
     except Exception as e:
         # Este é o "pega tudo", e também vai logar no arquivo de rede
         logging.critical(f"Erro inesperado na inicialização:\n{traceback.format_exc()}", exc_info=True)
         sg.popup_error(f"Erro inesperado na inicialização:\n{e}\n\n{traceback.format_exc()}", title="Erro Fatal")
-        print(traceback.format_exc())
+        logging.critical(traceback.format_exc(), exc_info=True)
         sys.exit(1)
